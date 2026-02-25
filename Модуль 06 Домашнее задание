@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+
+#region ==================== Strategy ====================
+
+// Интерфейс стратегии оплаты
+public interface IPaymentStrategy
+{
+    void Pay(decimal amount);
+}
+
+// Конкретные стратегии
+public class CreditCardPayment : IPaymentStrategy
+{
+    public void Pay(decimal amount)
+    {
+        Console.WriteLine($"Оплата {amount}₸ с помощью банковской карты.");
+    }
+}
+
+public class PayPalPayment : IPaymentStrategy
+{
+    public void Pay(decimal amount)
+    {
+        Console.WriteLine($"Оплата {amount}₸ через PayPal.");
+    }
+}
+
+public class CryptoPayment : IPaymentStrategy
+{
+    public void Pay(decimal amount)
+    {
+        Console.WriteLine($"Оплата {amount}₸ с помощью криптовалюты.");
+    }
+}
+
+// Контекст оплаты
+public class PaymentContext
+{
+    private IPaymentStrategy _paymentStrategy;
+
+    public void SetPaymentStrategy(IPaymentStrategy strategy)
+    {
+        _paymentStrategy = strategy;
+    }
+
+    public void PayAmount(decimal amount)
+    {
+        if (_paymentStrategy == null)
+        {
+            Console.WriteLine("Выберите способ оплаты!");
+        }
+        else
+        {
+            _paymentStrategy.Pay(amount);
+        }
+    }
+}
+
+#endregion
+
+#region ==================== Observer ====================
+
+// Интерфейсы наблюдателя и субъекта
+public interface IObserver
+{
+    void Update(string message);
+}
+
+public interface ISubject
+{
+    void Attach(IObserver observer);
+    void Detach(IObserver observer);
+    void Notify(string message);
+}
+
+// Субъект: уведомляет наблюдателей о событиях
+public class PaymentNotifier : ISubject
+{
+    private List<IObserver> _observers = new List<IObserver>();
+
+    public void Attach(IObserver observer)
+    {
+        _observers.Add(observer);
+    }
+
+    public void Detach(IObserver observer)
+    {
+        _observers.Remove(observer);
+    }
+
+    public void Notify(string message)
+    {
+        foreach (var observer in _observers)
+        {
+            observer.Update(message);
+        }
+    }
+}
+
+// Конкретные наблюдатели
+public class MobileAppObserver : IObserver
+{
+    public void Update(string message)
+    {
+        Console.WriteLine($"[Мобильное приложение] {message}");
+    }
+}
+
+public class WebAppObserver : IObserver
+{
+    public void Update(string message)
+    {
+        Console.WriteLine($"[Веб-приложение] {message}");
+    }
+}
+
+public class EmailNotifierObserver : IObserver
+{
+    public void Update(string message)
+    {
+        Console.WriteLine($"[Email уведомление] {message}");
+    }
+}
+
+#endregion
+
+class Program
+{
+    static void Main(string[] args)
+    {
+        PaymentContext paymentContext = new PaymentContext();
+        PaymentNotifier notifier = new PaymentNotifier();
+
+        // Добавляем наблюдателей
+        notifier.Attach(new MobileAppObserver());
+        notifier.Attach(new WebAppObserver());
+        notifier.Attach(new EmailNotifierObserver());
+
+        // Выбор способа оплаты пользователем
+        Console.WriteLine("Выберите способ оплаты: 1-Карта, 2-PayPal, 3-Криптовалюта");
+        string choice = Console.ReadLine();
+
+        switch (choice)
+        {
+            case "1":
+                paymentContext.SetPaymentStrategy(new CreditCardPayment());
+                break;
+            case "2":
+                paymentContext.SetPaymentStrategy(new PayPalPayment());
+                break;
+            case "3":
+                paymentContext.SetPaymentStrategy(new CryptoPayment());
+                break;
+            default:
+                Console.WriteLine("Неверный выбор!");
+                return;
+        }
+
+        // Выполняем оплату
+        decimal amount = 1000m;
+        paymentContext.PayAmount(amount);
+
+        // Уведомляем наблюдателей
+        notifier.Notify($"Произведена оплата {amount}₸ выбранным способом.");
+    }
+}
